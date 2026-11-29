@@ -1,0 +1,30 @@
+{
+  "name": "双边消缺复现夹具起笔委托后目标算力未增加",
+  "bug": "voteseal-bugfix-07",
+  "mode": "formal",
+  "from_address": "0xDDD4",
+  "to_address": "0xEEE5",
+  "amount": 100,
+  "before": {
+    "from_power": 400,
+    "to_power": 200,
+    "total_power": 600
+  },
+  "expected": {
+    "from_power": 300,
+    "to_power": 300,
+    "total_power": 600,
+    "target_gap": 0
+  },
+  "observed_bug": {
+    "from_power": 300,
+    "to_power": 200,
+    "total_power": 500,
+    "target_gap": 100
+  },
+  "assertions": [
+    "正式委托在则目标加计必须在",
+    "缺目标加计则整笔回滚，委托正式零增",
+    "源减目标加同事务双写，总算力不得蒸发"
+  ]
+}

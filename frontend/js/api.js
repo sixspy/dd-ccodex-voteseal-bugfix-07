@@ -30,6 +30,7 @@ window.VSApi = (function () {
     delegates: () => req("/api/power/delegates"),
     delegations: () => req("/api/power/delegations"),
     createDelegation: (body) => req("/api/power/delegations", { method: "POST", body: JSON.stringify(body) }),
+    delegationSettlement: () => req("/api/power/delegations/settlement"),
     revokeDelegation: (code) => req(`/api/power/delegations/${code}/revoke`, { method: "POST" }),
     upsertDelegate: (body) => req("/api/power/delegates", { method: "POST", body: JSON.stringify(body) }),
     snapshots: () => req("/api/snapshots"),

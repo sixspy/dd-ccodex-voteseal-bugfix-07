@@ -28,6 +28,15 @@ window.VSDashboard = {
       <h2>骨架</h2>
       <p>{{ d.skeleton }}</p>
       <p class="msg">领域 {{ d.domain }} · {{ d.sub }}</p>
+      <h2>委托算力双边状态
+        <span class="tag" :class="d.delegation_integrity && d.delegation_integrity.verdict === 'bilateral_ok' ? 'ok' : 'bad'">
+          {{ d.delegation_integrity ? (d.delegation_integrity.verdict === 'bilateral_ok' ? '双边一致' : '目标差额待补') : '-' }}
+        </span>
+      </h2>
+      <p class="msg" v-if="d.delegation_integrity">
+        活跃委托边 {{ d.delegation_integrity.active_edges }} · 单边未加目标 {{ d.delegation_integrity.single_side }}
+        · 目标差额合计 {{ d.delegation_integrity.target_gap_total }}
+      </p>
       <h2>提案状态分布</h2>
       <div class="grid-cards">
         <div class="stat" v-for="(v,k) in d.proposals_by_status" :key="k">

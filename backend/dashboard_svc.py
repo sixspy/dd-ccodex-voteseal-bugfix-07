@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 
 from auth import current_user
 from db import PRODUCT_META, connect
+from power_svc import delegation_ledger
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -24,7 +25,8 @@ def dashboard(user=Depends(current_user)):
         queue_ready = c("SELECT COUNT(*) FROM timelock_queue WHERE status='ready'")
         queue_queued = c("SELECT COUNT(*) FROM timelock_queue WHERE status='queued'")
         frozen_snaps = c("SELECT COUNT(*) FROM power_snapshots WHERE status='frozen'")
-        # BUGFIX-07 埋雷：单边扣减仍当已转交假绿
+        # BUGFIX-07：委托双边证据（异服务落点），单边扣减不得当已转交假绿
+        ledger = delegation_ledger(conn)
         active_delegates = c("SELECT COUNT(*) FROM delegates WHERE status='active'")
         return {
             "product": PRODUCT_META["name"],
@@ -40,4 +42,10 @@ def dashboard(user=Depends(current_user)):
             "receipts": c("SELECT COUNT(*) FROM execution_receipts"),
             "vetoes": c("SELECT COUNT(*) FROM veto_records"),
             "open_locks": c("SELECT COUNT(*) FROM resource_locks"),
+            "delegation_integrity": {
+                "active_edges": ledger["active_edges"],
+                "single_side": ledger["single_side"],
+                "target_gap_total": ledger["target_gap_total"],
+                "verdict": "bilateral_ok" if ledger["single_side"] == 0 else "target_gap",
+            },
         }

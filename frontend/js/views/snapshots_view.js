@@ -9,6 +9,11 @@ window.VSSnapshots = {
     async freeze(id){ try{ await VSApi.freezeSnapshot(id); await this.load(); } catch(e){ this.err=e.message; } },
     async voidSnap(id){ try{ await VSApi.voidSnapshot(id); await this.load(); } catch(e){ this.err=e.message; } },
     async open(id){ try{ this.detail = await VSApi.getSnapshot(id); } catch(e){ this.err=e.message; } },
+    integrityTag(it){ return it ? (it.consistent ? 'ok' : 'bad') : 'warn'; },
+    integrityText(it){
+      if (!it) return '-';
+      return it.consistent ? '双边一致' : `目标差额 ${it.delegation_gap_total}`;
+    }
   },
   template: `
   <div>
@@ -42,7 +47,13 @@ window.VSSnapshots = {
       </div>
     </div>
     <div class="panel" v-if="detail">
-      <h2>快照明细 {{ detail.code }}</h2>
+      <h2>快照明细 {{ detail.code }}
+        <span class="tag" :class="integrityTag(detail.power_integrity)">{{ integrityText(detail.power_integrity) }}</span>
+      </h2>
+      <p class="msg" v-if="detail.power_integrity">
+        声明 {{ detail.power_integrity.declared_total }} · 行合计 {{ detail.power_integrity.rows_total }}
+        · 行差 {{ detail.power_integrity.row_gap }} · 委托目标差额 {{ detail.power_integrity.delegation_gap_total }}
+      </p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>地址</th><th>算力</th></tr></thead>

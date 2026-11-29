@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
+import uuid
 from pathlib import Path
 
 from models import DOMAIN, PRODUCT_NAME, SKELETON, SUB_DIRECTION, USERS
@@ -24,9 +25,10 @@ PRODUCT_META = {
 
 def connect() -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA busy_timeout=30000")
     return conn
 
 
@@ -59,7 +61,12 @@ CREATE TABLE IF NOT EXISTS delegations(
   amount REAL NOT NULL,
   status TEXT NOT NULL,
   created_at REAL NOT NULL,
-  note TEXT NOT NULL DEFAULT ''
+  note TEXT NOT NULL DEFAULT '',
+  src_before REAL,
+  src_after REAL,
+  dst_before REAL,
+  dst_after REAL,
+  target_gap REAL
 );
 CREATE TABLE IF NOT EXISTS power_snapshots(
   id INTEGER PRIMARY KEY,
@@ -343,7 +350,22 @@ def seed(conn: sqlite3.Connection) -> None:
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         seed(conn)
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """老库补列：委托双边证据列与活跃委托边唯一约束。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(delegations)").fetchall()}
+    for name in ("src_before", "src_after", "dst_before", "dst_after", "target_gap"):
+        if name not in cols:
+            conn.execute(f"ALTER TABLE delegations ADD COLUMN {name} REAL")
+    # 委托双边互斥：同一 (源, 目标) 边只允许一笔活跃委托
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_delegations_active_edge "
+        "ON delegations(from_address,to_address) WHERE status='active'"
+    )
+    conn.commit()
 
 
 def row_to_dict(row: sqlite3.Row | None):

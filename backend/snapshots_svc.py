@@ -10,6 +10,7 @@ from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list
 from locks import release, try_acquire
 from policies import assert_council_active, assert_snapshot_status
+from power_svc import snapshot_integrity
 
 router = APIRouter(prefix="/api/snapshots", tags=["snapshots"])
 
@@ -41,6 +42,8 @@ def get_snapshot(snapshot_id: int, user=Depends(current_user)):
         )
         data = row_to_dict(snap)
         data["rows"] = rows
+        # 投票快照页：双边算力证据（只认差额，不得单边置绿）
+        data["power_integrity"] = snapshot_integrity(conn, snap, rows)
         return data
 
 

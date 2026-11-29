@@ -1,10 +1,21 @@
 window.VSCouncils = {
   data() {
-    return { rows: [], err: "", msg: "", form: { code: "", title: "", chain_id: 1, quorum_bps: 4000, pass_bps: 5000, timelock_secs: 86400, note: "" } };
+    return { rows: [], settlement: null, err: "", msg: "", form: { code: "", title: "", chain_id: 1, quorum_bps: 4000, pass_bps: 5000, timelock_secs: 86400, note: "" } };
+  },
+  computed: {
+    gapEdges() {
+      return (this.settlement && this.settlement.items || []).filter(x => x.status === "active" && !x.settled);
+    }
   },
   async mounted() { await this.load(); },
   methods: {
-    async load() { try { this.rows = await VSApi.councils(); this.err=""; } catch(e){ this.err=e.message; } },
+    async load() {
+      try {
+        this.rows = await VSApi.councils();
+        this.settlement = await VSApi.delegationSettlement();
+        this.err="";
+      } catch(e){ this.err=e.message; }
+    },
     async create() {
       try { await VSApi.createCouncil(this.form); this.msg="已创建"; await this.load(); }
       catch(e){ this.err=e.message; }
@@ -16,6 +27,10 @@ window.VSCouncils = {
   <div>
     <div class="msg err" v-if="err">{{ err }}</div>
     <div class="msg ok" v-if="msg">{{ msg }}</div>
+    <div class="msg">
+      议事会委托算力复核
+      <span class="tag" :class="gapEdges.length ? 'bad' : 'ok'">{{ gapEdges.length ? '目标差额 ' + gapEdges.length + ' 边' : '双边一致' }}</span>
+    </div>
     <div class="panel">
       <h2>新建议事会</h2>
       <div class="form-row">
